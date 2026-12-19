@@ -1,0 +1,121 @@
+# Scopa — Project Plan
+
+A modern, free, cross-platform take on the classic Italian card game.
+Friends play together from separate devices (browser, iPhone, Mac) with no paid services.
+
+## Goals
+
+- **Free, start to finish.** Free hosting, no accounts, no paid APIs.
+- **Easy to pick up.** Newcomers should be able to play a full game without reading the rules first.
+- **Modern and fun.** Clean visuals, satisfying animations, a big moment when you score a *scopa*.
+- **Real multiplayer.** Separate clients, private hands, nobody can cheat by inspecting the app.
+
+## Architecture
+
+```
+ Browser / iPhone PWA     SwiftUI app (iPhone + Mac)     Friend's device
+          \                         |                         /
+           \------------------ WebSocket ---------------------/
+                                    |
+                     Cloudflare Worker (free tier)
+                                    |
+                 Durable Object per room ("Room ABCD")
+                   - owns the authoritative GameState
+                   - runs the shared rules engine
+                   - sends each player a redacted view
+```
+
+| Piece | Tech | Hosting |
+|---|---|---|
+| Rules engine | TypeScript, no dependencies, pure functions | shared by server + web client |
+| Multiplayer server | Cloudflare Workers + Durable Objects (WebSockets) | Cloudflare free plan |
+| Web client | React + Vite, installable PWA | Cloudflare Pages (free) |
+| Native client | SwiftUI multiplatform (iOS + macOS) | runs locally for free; App Store optional ($99/yr) |
+
+**Key principles**
+
+1. The server is the only source of truth. Clients send *intents* (`play card X capturing Y,Z`), never state.
+2. The engine is pure: `applyMove(state, move) → { state, events } | error`. Deterministic, seedable shuffle → easy to test and replay.
+3. `viewFor(state, seat)` strips hidden information (other hands, deck order) before anything leaves the server.
+4. Rooms are joined by short codes. Players get a random ID saved on-device for reconnecting. No sign-up.
+
+## Repository layout
+
+```
+/PLAN.md
+/web/                     npm workspaces
+  engine/                 rules engine + tests (Phase 1)
+  client/                 React web app (Phase 2, 4, 5)
+  server/                 Cloudflare Worker + Durable Object (Phase 3)
+/Scopa/, Scopa.xcodeproj  SwiftUI app (Phase 6)
+```
+
+## Design direction ("modern take on the classic")
+
+- **Tap a card, see your options.** Selecting a hand card highlights every capture it can make. If there is only one, it plays immediately; if several, tap the group you want. No mental arithmetic required.
+- **Never an illegal move.** The UI only offers legal plays; the "must take the matching card" rule is enforced, not memorized.
+- **Live scoreboard that teaches.** A compact tracker shows who is currently leading each category (cards, coins, settebello, primiera, scope), so new players learn what matters as they play.
+- **Juice.** Cards fly to capture piles, the table reflows smoothly, *SCOPA!* gets a celebratory burst and haptic on iPhone.
+- **Readable cards.** Original, bold card designs with big rank numerals and custom suit icons (coins, cups, swords, clubs) — legible on a phone, still evocative of Italian decks.
+- **Onboarding.** A short interactive tutorial hand, a hint button, and a "How scoring works" sheet.
+- Light/dark themes, responsive layout from phone to desktop, accessible labels.
+
+## Rules implemented (traditional Scopa)
+
+- 40-card Italian deck, ranks 1–10 (Fante = 8, Cavallo = 9, Re = 10).
+- 4 cards face up on the table (redeal if 3+ kings), 3 cards to each player; re-deal 3 each when hands run out.
+- Play one card per turn:
+  - If a table card has the same rank, you **must** capture one of those (not a sum).
+  - Otherwise you may capture any combination of table cards whose ranks sum to your card.
+  - If you cannot capture, your card stays on the table. You cannot drop a card that could capture.
+- Clearing the table = **scopa** (+1), except on the very last play of the round.
+- At the end of the round, cards left on the table go to the last player who captured.
+- Round scoring: most cards (+1), most coins (+1), settebello / 7 of coins (+1), primiera (+1), each scopa (+1). Ties in a category score nothing.
+- Primiera values: 7 = 21, 6 = 18, A = 16, 5 = 15, 4 = 14, 3 = 13, 2 = 12, face cards = 10. Best card per suit; a side missing a suit cannot win primiera.
+- First to 11 (configurable). If several sides pass the target in the same round, the highest score wins; an exact tie plays another round.
+- Player counts: 2 (1v1), 3 (free-for-all), 4 (2v2 teams, partners sit opposite).
+
+## Phases
+
+### Phase 1 — Rules engine ✅ done (`cd web && npm test`)
+- [x] Card/deck model with stable IDs (`coins-7`), seedable shuffle
+- [x] Dealing for 2/3/4 players, team mapping, dealer rotation
+- [x] Legal capture finder (forced single-card match, sum combinations)
+- [x] `applyMove` with scopa detection, last-capturer sweep, re-dealing
+- [x] Round scoring incl. primiera, game end / tie-break
+- [x] `viewFor` redaction for multiplayer
+- [x] Computer opponent (easy / normal)
+- [x] Unit tests for every rule
+
+### Phase 2 — Single-player web app
+- [ ] Vite + React scaffold in `web/client`, sharing the engine
+- [ ] Card components + original suit artwork (SVG)
+- [ ] Table, hands, capture-option highlighting, animations
+- [ ] Round summary and game-over screens, live category tracker
+- [ ] Play vs. computer, difficulty picker
+- [ ] Tutorial + rules sheet
+
+### Phase 3 — Multiplayer server
+- [ ] Cloudflare Worker + Durable Object room (Wrangler, local dev with `wrangler dev`)
+- [ ] Create / join room by code, seating, ready/start, team assignment
+- [ ] Message protocol (JSON): `join`, `start`, `play`, `nextRound`, `rematch` → `state`, `event`, `error`
+- [ ] Validate moves with the engine, broadcast redacted views
+- [ ] Reconnect via stored player ID, fill empty seats with a bot, expire idle rooms
+
+### Phase 4 — Multiplayer client
+- [ ] Home → Create / Join → Lobby (share link + code) → Game
+- [ ] "Your turn" / waiting states, connection status, opponent-disconnected banner
+- [ ] Shareable invite links (`/r/ABCD`)
+
+### Phase 5 — Polish and ship the web app
+- [ ] Sound, haptics (where supported), settings
+- [ ] PWA manifest, icons, offline single-player
+- [ ] Deploy client to Cloudflare Pages, server to Workers
+- [ ] Playtest with friends, fix rough edges
+
+### Phase 6 — SwiftUI app (iPhone + Mac)
+- [ ] Replace the old GameKit/SpriteKit code with a fresh SwiftUI multiplatform target
+- [ ] Port the engine to Swift for offline play; verify it against JSON test fixtures exported from the TS engine so both behave identically
+- [ ] Multiplayer via `URLSessionWebSocketTask` against the same server and protocol
+- [ ] Native touches: haptics, SwiftUI animations, Mac window layout
+- [ ] Optional later: TestFlight / App Store (requires Apple Developer Program)
