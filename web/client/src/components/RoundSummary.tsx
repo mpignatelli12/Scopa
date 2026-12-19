@@ -55,11 +55,13 @@ export function RoundSummaryContent({
   view,
   mySeat,
   onNext,
+  nextLabel,
 }: {
   view: PlayerView;
   mySeat: number;
   /** Omitted for spectators, who can't deal. */
   onNext?: () => void;
+  nextLabel?: string;
 }) {
   return (
     <>
@@ -67,7 +69,7 @@ export function RoundSummaryContent({
       <p className="modal__note">First to {view.config.targetScore} points wins the game.</p>
       {onNext ? (
         <button type="button" className="button button--primary button--block" onClick={onNext} autoFocus>
-          Deal round {view.round + 1}
+          {nextLabel ?? `Deal round ${view.round + 1}`}
         </button>
       ) : (
         <p className="waiting">

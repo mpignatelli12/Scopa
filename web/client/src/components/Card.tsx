@@ -16,6 +16,8 @@ interface CardProps {
   dimmed?: boolean;
   /** Shows a small badge meaning "this card can capture something". */
   canCapture?: boolean;
+  /** Pulses to draw attention (tutorial). */
+  coached?: boolean;
   /** Share layout across the board so the card flies between hand, table and piles. */
   animateLayout?: boolean;
   initial?: TargetAndTransition;
@@ -45,6 +47,7 @@ export function Card({
   focused,
   dimmed,
   canCapture,
+  coached,
   animateLayout = true,
   initial,
   tilt = 0,
@@ -59,6 +62,7 @@ export function Card({
     highlighted && 'is-highlighted',
     focused && 'is-focused',
     dimmed && 'is-dimmed',
+    coached && 'is-coached',
     onClick && !disabled && 'is-interactive',
     card.id === SETTEBELLO_ID && 'is-settebello',
   ]

@@ -1486,3 +1486,159 @@ button {
     grid-template-columns: 1fr;
   }
 }
+
+/* ==========================================================================
+   Phase 5: tutorial, settings, install tip
+   ========================================================================== */
+.coach {
+  margin: 0;
+  max-width: 560px;
+  padding: 10px 14px;
+  border-radius: 14px;
+  background: rgba(10, 30, 25, 0.88);
+  border: 1px solid rgba(244, 194, 85, 0.55);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+  font-size: 0.92rem;
+  line-height: 1.45;
+  text-align: center;
+}
+.card.is-coached {
+  animation: coach-glow 1.4s ease-in-out infinite;
+}
+@keyframes coach-glow {
+  0%, 100% { box-shadow: 0 0 0 3px var(--accent), 0 0 10px rgba(244, 194, 85, 0.4); }
+  50% { box-shadow: 0 0 0 5px var(--accent), 0 0 26px rgba(244, 194, 85, 0.8); }
+}
+
+.tutorial-cta {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 12px 14px;
+  border-radius: 16px;
+  border: 1px solid rgba(244, 194, 85, 0.5);
+  background: linear-gradient(135deg, rgba(244, 194, 85, 0.18), rgba(244, 194, 85, 0.06));
+  text-align: left;
+  cursor: pointer;
+}
+.tutorial-cta > span:nth-child(2) {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.tutorial-cta small {
+  color: var(--muted);
+}
+.tutorial-cta__emoji {
+  font-size: 1.6rem;
+}
+.tutorial-done__text {
+  max-width: 360px;
+}
+
+.home {
+  position: relative;
+}
+.home__settings {
+  position: absolute;
+  top: max(16px, env(safe-area-inset-top));
+  right: 16px;
+}
+
+.install-tip {
+  width: min(100%, 400px);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 14px;
+  padding: 10px 12px;
+  border-radius: 16px;
+  background: rgba(99, 230, 165, 0.1);
+  border: 1px solid rgba(99, 230, 165, 0.3);
+  font-size: 0.85rem;
+  line-height: 1.4;
+}
+.install-tip__icon {
+  font-size: 1.4rem;
+}
+.install-tip__text {
+  flex: 1;
+}
+
+.settings {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.settings__links {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 6px;
+}
+.settings__about {
+  margin: 4px 0 0;
+  font-size: 0.75rem;
+  color: var(--muted);
+  text-align: center;
+}
+.toggle {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.05);
+  cursor: pointer;
+}
+.toggle__text {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.toggle__label {
+  font-weight: 700;
+}
+.toggle small {
+  color: var(--muted);
+  font-size: 0.78rem;
+}
+.toggle input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+.toggle__track {
+  flex: none;
+  position: relative;
+  width: 50px;
+  height: 30px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.18);
+  transition: background 0.2s;
+}
+.toggle__thumb {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+  transition: translate 0.2s;
+}
+.toggle input:checked + .toggle__track {
+  background: var(--capture);
+}
+.toggle input:checked + .toggle__track .toggle__thumb {
+  translate: 20px 0;
+}
+.toggle input:focus-visible + .toggle__track {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}

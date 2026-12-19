@@ -14,6 +14,8 @@ import {
   type LocalSettings,
   type SavedLocalGame,
 } from './game/useLocalGame.ts';
+import { useTutorialGame } from './game/useTutorialGame.ts';
+import { usePrefs } from './prefs.tsx';
 
 const SETTINGS_KEY = 'scopa.settings.v1';
 const DEFAULT_SETTINGS: LocalSettings = { playerCount: 2, difficulty: 'normal', targetScore: 11, playerName: '' };
@@ -30,7 +32,9 @@ type Screen =
   | { name: 'home' }
   | { name: 'game'; game: SavedLocalGame; id: number }
   | { name: 'friends'; code?: string }
-  | { name: 'room'; code: string };
+  | { name: 'room'; code: string }
+  | { name: 'tutorial'; id: number }
+  | { name: 'tutorialDone' };
 
 /** Invite links look like /r/ABCD. */
 function roomCodeFromPath(): string | null {
@@ -49,6 +53,7 @@ export function App() {
   const [settings, setSettings] = useState(loadSettings);
   const [screen, setScreen] = useState<Screen>(() => screenFromUrl(loadSettings()));
   const [showRules, setShowRules] = useState(false);
+  const [, updatePrefs] = usePrefs();
 
   // Keep the browser's back/forward buttons in sync with room links.
   useEffect(() => {
@@ -97,6 +102,46 @@ export function App() {
           onBack={goHome}
         />
       );
+    case 'tutorial':
+      return (
+        <TutorialGame
+          key={screen.id}
+          playerName={settings.playerName}
+          onExit={goHome}
+          onFinish={() => {
+            updatePrefs({ tutorialDone: true });
+            setScreen({ name: 'tutorialDone' });
+          }}
+        />
+      );
+    case 'tutorialDone':
+      return (
+        <main className="screen screen--center">
+          <p className="big-emoji" aria-hidden="true">
+            🎉
+          </p>
+          <h1>You're ready to play!</h1>
+          <p className="panel-text tutorial-done__text">
+            You've learned matching, adding up, scopa and scoring. Everything else, the game will show you as you go —
+            and the 💡 Hint button is always there.
+          </p>
+          <div className="lobby-footer">
+            <button
+              type="button"
+              className="button button--primary button--block button--large"
+              onClick={() => startNewGame(loadSettings())}
+            >
+              Play against the computer
+            </button>
+            <button type="button" className="button button--block" onClick={() => setScreen({ name: 'friends' })}>
+              Play with friends
+            </button>
+            <button type="button" className="button button--ghost button--block" onClick={goHome}>
+              Home
+            </button>
+          </div>
+        </main>
+      );
     case 'room':
       return <RoomScreen key={screen.code} code={screen.code} name={settings.playerName || 'Player'} onExit={goHome} />;
     case 'home': {
@@ -111,6 +156,7 @@ export function App() {
             onContinue={() => saved && setScreen({ name: 'game', game: saved, id: Date.now() })}
             onRules={() => setShowRules(true)}
             onFriends={() => setScreen({ name: 'friends' })}
+            onTutorial={() => setScreen({ name: 'tutorial', id: Date.now() })}
           />
           <AnimatePresence>{showRules && <RulesSheet onClose={() => setShowRules(false)} />}</AnimatePresence>
         </>
@@ -122,4 +168,9 @@ export function App() {
 function LocalGame({ game, onHome, onPlayAgain }: { game: SavedLocalGame; onHome: () => void; onPlayAgain: () => void }) {
   const controller = useLocalGame(game);
   return <GameScreen controller={controller} onHome={onHome} onPlayAgain={onPlayAgain} />;
+}
+
+function TutorialGame({ playerName, onExit, onFinish }: { playerName: string; onExit: () => void; onFinish: () => void }) {
+  const controller = useTutorialGame(playerName, onFinish);
+  return <GameScreen controller={controller} onHome={onExit} onPlayAgain={onFinish} />;
 }

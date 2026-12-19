@@ -29,7 +29,7 @@ Friends play together from separate devices (browser, iPhone, Mac) with no paid 
 |---|---|---|
 | Rules engine | TypeScript, no dependencies, pure functions | shared by server + web client |
 | Multiplayer server | Cloudflare Workers + Durable Objects (WebSockets) | Cloudflare free plan |
-| Web client | React + Vite, installable PWA | Cloudflare Pages (free) |
+| Web client | React + Vite, installable PWA | Served by the same Cloudflare Worker (static assets are free) |
 | Native client | SwiftUI multiplatform (iOS + macOS) | runs locally for free; App Store optional ($99/yr) |
 
 **Key principles**
@@ -129,11 +129,13 @@ multiplayer client in Phase 4 can reuse the whole UI.
 - [x] In-game: room code, reconnecting banner, offline opponents, host can let the computer take an offline seat
 - [x] Spectators, host-driven rematch, hand locks while a move is in flight (no double plays)
 
-### Phase 5 — Polish and ship the web app
-- [ ] Interactive guided tutorial hand for first-time players
-- [ ] Sound, haptics (where supported), settings
-- [ ] PWA manifest, icons, offline single-player
-- [ ] Deploy client to Cloudflare Pages, server to Workers
+### Phase 5 — Polish and ship the web app ✅ built (deploy waiting on a Cloudflare login)
+- [x] Interactive guided tutorial: a scripted hand against "Nonna" that teaches matching, adding up, and a scopa
+- [x] Synthesized sound effects (no audio files), settings sheet: sound, beginner hints, rules, replay tutorial
+- [x] PWA: manifest, icons, "Add to Home Screen" tip (iOS) / install button (Android, desktop)
+- [x] Service worker: the app opens and single-player works offline; multiplayer always uses the live server
+- [x] One Cloudflare Worker serves both the web app (free, unlimited static files) and the multiplayer API
+- [ ] Deploy: `npx wrangler login` once, then `npm run deploy` from `web/` → `https://scopa.<you>.workers.dev`
 - [ ] Playtest with friends, fix rough edges
 
 ### Phase 6 — SwiftUI app (iPhone + Mac)

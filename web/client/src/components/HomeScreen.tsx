@@ -1,9 +1,12 @@
 import { useState } from 'react';
-import { motion } from 'motion/react';
+import { AnimatePresence, motion } from 'motion/react';
 import { makeCard, type Card as CardModel } from '@scopa/engine';
 import type { LocalSettings } from '../game/useLocalGame.ts';
 import { Card } from './Card.tsx';
+import { InstallTip } from './InstallTip.tsx';
 import { Segmented } from './Segmented.tsx';
+import { SettingsSheet } from './SettingsSheet.tsx';
+import { usePrefs } from '../prefs.tsx';
 
 interface Props {
   settings: LocalSettings;
@@ -13,16 +16,36 @@ interface Props {
   onContinue: () => void;
   onRules: () => void;
   onFriends: () => void;
+  onTutorial: () => void;
 }
 
 const HERO_CARDS: CardModel[] = [makeCard('cups', 1), makeCard('coins', 7), makeCard('swords', 10), makeCard('clubs', 3)];
 
-export function HomeScreen({ settings, canContinue, onSettingsChange, onPlay, onContinue, onRules, onFriends }: Props) {
+export function HomeScreen({
+  settings,
+  canContinue,
+  onSettingsChange,
+  onPlay,
+  onContinue,
+  onRules,
+  onFriends,
+  onTutorial,
+}: Props) {
   const [name, setName] = useState(settings.playerName);
+  const [prefs] = usePrefs();
+  const [showSettings, setShowSettings] = useState(false);
   const update = (patch: Partial<LocalSettings>) => onSettingsChange({ ...settings, ...patch });
 
   return (
     <main className="home">
+      <button
+        type="button"
+        className="icon-button home__settings"
+        onClick={() => setShowSettings(true)}
+        aria-label="Settings"
+      >
+        ⚙︎
+      </button>
       <div className="home__hero" aria-hidden="true">
         {HERO_CARDS.map((card, i) => (
           <motion.div
@@ -40,7 +63,21 @@ export function HomeScreen({ settings, canContinue, onSettingsChange, onPlay, on
       <h1 className="home__title">Scopa</h1>
       <p className="home__tagline">The classic Italian card game, made easy.</p>
 
+      <InstallTip />
+
       <div className="home__panel">
+        {!prefs.tutorialDone && (
+          <button type="button" className="tutorial-cta" onClick={onTutorial}>
+            <span className="tutorial-cta__emoji" aria-hidden="true">
+              🎓
+            </span>
+            <span>
+              <b>New to Scopa?</b>
+              <small>Learn by playing a 1-minute guided hand</small>
+            </span>
+            <span aria-hidden="true">›</span>
+          </button>
+        )}
         {canContinue && (
           <button type="button" className="button button--primary button--block button--large" onClick={onContinue}>
             Continue game
@@ -114,6 +151,21 @@ export function HomeScreen({ settings, canContinue, onSettingsChange, onPlay, on
           How to play
         </button>
       </div>
+      <AnimatePresence>
+        {showSettings && (
+          <SettingsSheet
+            onClose={() => setShowSettings(false)}
+            onRules={() => {
+              setShowSettings(false);
+              onRules();
+            }}
+            onTutorial={() => {
+              setShowSettings(false);
+              onTutorial();
+            }}
+          />
+        )}
+      </AnimatePresence>
     </main>
   );
 }

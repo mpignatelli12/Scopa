@@ -2,6 +2,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, LayoutGroup, motion } from 'motion/react';
 import { findCaptures, suggestMove, type Card as CardModel } from '@scopa/engine';
 import type { GameController } from '../game/controller.ts';
+import { usePrefs } from '../prefs.tsx';
+import { sounds } from '../sound.ts';
 import { isTeamGame, seatName, shortCard, sideName } from '../game/names.ts';
 import { Card } from './Card.tsx';
 import { CapturePile } from './CapturePile.tsx';
@@ -11,6 +13,7 @@ import { RoundBreakdown, RoundSummaryContent } from './RoundSummary.tsx';
 import { RulesSheet } from './RulesSheet.tsx';
 import { ScopaBurst } from './ScopaBurst.tsx';
 import { ScoreTracker } from './ScoreTracker.tsx';
+import { SettingsSheet } from './SettingsSheet.tsx';
 import { SuitIcon } from './SuitIcon.tsx';
 
 interface Props {
@@ -49,7 +52,11 @@ export function GameScreen({ controller, onHome, onPlayAgain }: Props) {
   const [filter, setFilter] = useState<OptionFilter>(null);
   const [previewKey, setPreviewKey] = useState<string | null>(null);
   const [showRules, setShowRules] = useState(false);
+  const [showSettings, setShowSettings] = useState(false);
   const [showSummary, setShowSummary] = useState(false);
+  const [prefs] = usePrefs();
+  const coach = controller.coach ?? null;
+  const coachIds = new Set(coach?.highlightIds ?? []);
 
   const clearSelection = useCallback(() => {
     setSelectedId(null);
@@ -80,8 +87,11 @@ export function GameScreen({ controller, onHome, onPlayAgain }: Props) {
   });
 
   const capturableHandIds = useMemo(
-    () => new Set(myTurn ? hand.filter((c) => findCaptures(c, view.table).length > 0).map((c) => c.id) : []),
-    [myTurn, hand, view.table],
+    () =>
+      new Set(
+        myTurn && prefs.hints ? hand.filter((c) => findCaptures(c, view.table).length > 0).map((c) => c.id) : [],
+      ),
+    [myTurn, hand, view.table, prefs.hints],
   );
   const highlightedIds = new Set(visibleOptions.flat().map((c) => c.id));
   const focusedIds = new Set<string>(
@@ -135,7 +145,7 @@ export function GameScreen({ controller, onHome, onPlayAgain }: Props) {
   // Keyboard: 1–3 pick a card (press again to play), Enter confirms, Escape cancels.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (!myTurn || showRules) return;
+      if (!myTurn || showRules || showSettings) return;
       const index = Number(e.key) - 1;
       if (index >= 0 && index < hand.length) onHandCard(hand[index]!);
       else if (e.key === 'Escape') clearSelection();
@@ -166,6 +176,44 @@ export function GameScreen({ controller, onHome, onPlayAgain }: Props) {
   const mySideState = view.sides[mySide];
   const iWon = view.winnerSide === mySide;
 
+  // MARK: Sounds — keyed on what changed, and never on first render (e.g. reconnecting).
+  const playKey = view.lastPlay ? `${view.round}:${view.lastPlay.seat}:${view.lastPlay.card.id}` : null;
+  const prevPlayKey = useRef(playKey);
+  useEffect(() => {
+    if (playKey === prevPlayKey.current) return;
+    prevPlayKey.current = playKey;
+    const last = view.lastPlay;
+    if (!last) return;
+    if (last.scopa) sounds.scopa();
+    else if (last.captured.length > 0) sounds.capture(last.captured.length + 1);
+    else sounds.place();
+  }, [playKey, view.lastPlay]);
+
+  const dealKey = `${view.round}:${view.deckCount}`;
+  const prevDealKey = useRef(dealKey);
+  useEffect(() => {
+    if (dealKey === prevDealKey.current) return;
+    prevDealKey.current = dealKey;
+    const timer = setTimeout(sounds.deal, 280);
+    return () => clearTimeout(timer);
+  }, [dealKey]);
+
+  const isMyTurnNow = view.phase === 'playing' && view.currentPlayer === mySeat;
+  const wasMyTurn = useRef(isMyTurnNow);
+  useEffect(() => {
+    // In online games, a gentle ping tells you it's your turn (handy if you looked away).
+    if (isMyTurnNow && !wasMyTurn.current && online) {
+      const timer = setTimeout(sounds.turn, 350);
+      wasMyTurn.current = isMyTurnNow;
+      return () => clearTimeout(timer);
+    }
+    wasMyTurn.current = isMyTurnNow;
+  }, [isMyTurnNow, online]);
+
+  useEffect(() => {
+    if (showSummary && view.phase === 'gameOver') (iWon ? sounds.win : sounds.lose)();
+  }, [showSummary, view.phase, iWon]);
+
   return (
     <div className="game">
       <header className="topbar">
@@ -193,8 +241,8 @@ export function GameScreen({ controller, onHome, onPlayAgain }: Props) {
           <button type="button" className="chip-button" onClick={showHint} disabled={!myTurn}>
             💡<span className="hint-label"> Hint</span>
           </button>
-          <button type="button" className="icon-button" onClick={() => setShowRules(true)} aria-label="How to play">
-            ?
+          <button type="button" className="icon-button" onClick={() => setShowSettings(true)} aria-label="Settings and rules">
+            ⚙︎
           </button>
         </div>
       </header>
@@ -231,9 +279,15 @@ export function GameScreen({ controller, onHome, onPlayAgain }: Props) {
         </section>
 
         <section className="table-area">
-          <p className="ticker" aria-live="polite">
-            {controller.message ?? (isTeamGame(view) ? 'Partners sit opposite each other.' : ' ')}
-          </p>
+          {coach ? (
+            <motion.p key={coach.text} className="coach" initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} aria-live="polite">
+              {coach.text}
+            </motion.p>
+          ) : (
+            <p className="ticker" aria-live="polite">
+              {controller.message ?? (isTeamGame(view) ? 'Partners sit opposite each other.' : ' ')}
+            </p>
+          )}
 
           <div className="table" aria-label="Table">
             {view.table.length === 0 && !staged && <p className="table__empty">The table is empty</p>}
@@ -244,6 +298,7 @@ export function GameScreen({ controller, onHome, onPlayAgain }: Props) {
                 size="md"
                 highlighted={highlightedIds.has(card.id)}
                 focused={focusedIds.has(card.id)}
+                coached={coachIds.has(card.id) && !selected}
                 initial={card.id === arrivingId ? { y: -120, scale: 0.7, opacity: 0 } : undefined}
                 dimmed={Boolean(selected) && options.length > 0 && !highlightedIds.has(card.id)}
                 onClick={highlightedIds.has(card.id) ? () => onTableCard(card) : undefined}
@@ -302,7 +357,7 @@ export function GameScreen({ controller, onHome, onPlayAgain }: Props) {
           {selected && options.length > 0 && (
             <>
               {visibleOptions.length > 1 && <p className="action-bar__text">Choose what to take:</p>}
-              {visibleOptions.length === 1 && options.length === 1 && options[0]!.length === 1 && view.table.length > 1 && (
+              {prefs.hints && visibleOptions.length === 1 && options.length === 1 && options[0]!.length === 1 && view.table.length > 1 && (
                 <p className="action-bar__text action-bar__text--tip">Same value — a match always comes first.</p>
               )}
               <div className="options">
@@ -355,6 +410,7 @@ export function GameScreen({ controller, onHome, onPlayAgain }: Props) {
                   tilt={(i - (hand.length - 1) / 2) * 3}
                   selected={card.id === selectedId && myTurn}
                   canCapture={capturableHandIds.has(card.id)}
+                  coached={coachIds.has(card.id) && card.id !== selectedId}
                   dimmed={!myTurn}
                   onClick={myTurn ? () => onHandCard(card) : undefined}
                   initial={{ y: 160, opacity: 0 }}
@@ -374,9 +430,24 @@ export function GameScreen({ controller, onHome, onPlayAgain }: Props) {
 
       <AnimatePresence>
         {showRules && <RulesSheet key="rules" onClose={() => setShowRules(false)} />}
+        {showSettings && (
+          <SettingsSheet
+            key="settings"
+            onClose={() => setShowSettings(false)}
+            onRules={() => {
+              setShowSettings(false);
+              setShowRules(true);
+            }}
+          />
+        )}
         {showSummary && view.phase === 'roundOver' && (
           <Modal key={`round-${view.round}`} title={`Round ${view.round} complete`}>
-            <RoundSummaryContent view={view} mySeat={mySeat} onNext={isSpectator ? undefined : controller.nextRound} />
+            <RoundSummaryContent
+              view={view}
+              mySeat={mySeat}
+              onNext={isSpectator ? undefined : controller.nextRound}
+              nextLabel={controller.nextRoundLabel}
+            />
           </Modal>
         )}
         {showSummary && view.phase === 'gameOver' && view.winnerSide !== null && (

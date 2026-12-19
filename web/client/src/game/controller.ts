@@ -19,6 +19,10 @@ export interface GameController {
   nextRound(): void;
   /** Present only in online games. */
   multiplayer?: MultiplayerInfo;
+  /** Tutorial guidance shown above the table, with cards to point at. */
+  coach?: { text: string; highlightIds: string[] } | null;
+  /** Overrides the round summary's "Deal round N" button text. */
+  nextRoundLabel?: string;
 }
 
 export interface MultiplayerInfo {

@@ -1,11 +1,18 @@
 {
   // Cloudflare Worker configuration. Runs locally with `npm run dev` (no account needed);
-  // `npm run deploy` publishes to the free Workers plan.
+  // `npm run deploy` (from web/) builds the web app and publishes both to the free Workers plan.
   "$schema": "../node_modules/wrangler/config-schema.json",
-  "name": "scopa-server",
+  "name": "scopa",
   "main": "src/index.ts",
   "compatibility_date": "2025-11-01",
   "observability": { "enabled": true },
+  // The same Worker serves the web app: static files are free and unlimited,
+  // and only /api/* requests run the Worker code.
+  "assets": {
+    "directory": "../client/dist",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*"]
+  },
   "durable_objects": {
     "bindings": [{ "name": "ROOMS", "class_name": "Room" }]
   },
