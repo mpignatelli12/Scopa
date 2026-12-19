@@ -1,11 +1,6 @@
-import type { Card, PlayerView } from '@scopa/engine';
+import type { PlayerView, StagedPlay } from '@scopa/engine';
 
-/** A move another player is about to make, shown briefly so everyone can follow along. */
-export interface StagedPlay {
-  seat: number;
-  card: Card;
-  captureIds: string[];
-}
+export type { StagedPlay };
 
 /**
  * Everything the game board needs. The local (vs. computer) game implements

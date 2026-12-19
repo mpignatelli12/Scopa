@@ -99,12 +99,15 @@ Friends play together from separate devices (browser, iPhone, Mac) with no paid 
 The board talks to a `GameController` interface (`web/client/src/game/controller.ts`), so the
 multiplayer client in Phase 4 can reuse the whole UI.
 
-### Phase 3 — Multiplayer server
-- [ ] Cloudflare Worker + Durable Object room (Wrangler, local dev with `wrangler dev`)
-- [ ] Create / join room by code, seating, ready/start, team assignment
-- [ ] Message protocol (JSON): `join`, `start`, `play`, `nextRound`, `rematch` → `state`, `event`, `error`
-- [ ] Validate moves with the engine, broadcast redacted views
-- [ ] Reconnect via stored player ID, fill empty seats with a bot, expire idle rooms
+### Phase 3 — Multiplayer server ✅ done (`npm run dev:server`, then `npm run smoke -w @scopa/server`)
+- [x] Cloudflare Worker + SQLite-backed Durable Object per room, WebSocket Hibernation API
+- [x] Create (`POST /api/rooms`) / look up (`GET /api/rooms/:code`) / connect (`/api/rooms/:code/ws`)
+- [x] Seating, seat switching (pick teams), host controls, bots, start, rematch → lobby
+- [x] Protocol in `web/engine/src/protocol.ts` (`hello`, `play`, `nextRound`, … → `state`, `error`)
+- [x] Moves validated by the engine; each player gets a redacted view; tokens never leave the server
+- [x] Reconnect with the device token; host can hand a disconnected seat to a bot (owner can reclaim it)
+- [x] Computer players paced with Durable Object alarms; rooms delete themselves after 12 h idle
+- [x] Unit tests for room logic + end-to-end smoke test over real WebSockets
 
 ### Phase 4 — Multiplayer client
 - [ ] Home → Create / Join → Lobby (share link + code) → Game

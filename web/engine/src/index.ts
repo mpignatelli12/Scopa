@@ -6,3 +6,4 @@ export * from './scoring.ts';
 export * from './game.ts';
 export * from './view.ts';
 export * from './ai.ts';
+export * from './protocol.ts';
