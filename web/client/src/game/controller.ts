@@ -17,4 +17,17 @@ export interface GameController {
   scopa: { key: number; seat: number } | null;
   play(cardId: string, captureIds: string[]): void;
   nextRound(): void;
+  /** Present only in online games. */
+  multiplayer?: MultiplayerInfo;
+}
+
+export interface MultiplayerInfo {
+  roomCode: string;
+  reconnecting: boolean;
+  /** Whether each seat currently has a live connection (bots count as connected). */
+  seatConnected: boolean[];
+  /** Which seats are computer players. */
+  seatIsBot: boolean[];
+  isHost: boolean;
+  replaceWithBot(seat: number): void;
 }

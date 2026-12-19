@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, LayoutGroup, motion } from 'motion/react';
 import { findCaptures, suggestMove, type Card as CardModel } from '@scopa/engine';
 import type { GameController } from '../game/controller.ts';
@@ -31,8 +31,19 @@ export function GameScreen({ controller, onHome, onPlayAgain }: Props) {
   const { view, mySeat, staged } = controller;
   const me = view.players[mySeat];
   const hand = useMemo(() => me?.hand ?? [], [me]);
-  const mySide = me?.side ?? 0;
-  const myTurn = view.phase === 'playing' && view.currentPlayer === mySeat;
+  const mySide = me?.side ?? -1;
+  const isSpectator = !me;
+  const online = controller.multiplayer;
+  // After sending a move, lock the hand until the next update arrives, so a
+  // double-tap can't send a second move while the server is still answering.
+  const [awaitingUpdate, setAwaitingUpdate] = useState(false);
+  useEffect(() => setAwaitingUpdate(false), [view]);
+  useEffect(() => {
+    if (!awaitingUpdate) return;
+    const timer = setTimeout(() => setAwaitingUpdate(false), 4000); // e.g. the move was rejected
+    return () => clearTimeout(timer);
+  }, [awaitingUpdate]);
+  const myTurn = view.phase === 'playing' && view.currentPlayer === mySeat && !awaitingUpdate;
 
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [filter, setFilter] = useState<OptionFilter>(null);
@@ -88,6 +99,7 @@ export function GameScreen({ controller, onHome, onPlayAgain }: Props) {
 
   const play = (card: CardModel, capture: readonly CardModel[]) => {
     controller.play(card.id, capture.map((c) => c.id));
+    setAwaitingUpdate(true);
     clearSelection();
   };
 
@@ -143,6 +155,13 @@ export function GameScreen({ controller, onHome, onPlayAgain }: Props) {
   const pileShownForSide = new Set<number>([mySide]);
 
   const stagedName = staged ? seatName(view, staged.seat, mySeat) : '';
+  const lastStagedId = useRef<string | null>(null);
+  if (staged) lastStagedId.current = staged.card.id;
+  // An opponent's card that arrives without being staged (online human players) slides in from the top.
+  const arrivingId =
+    view.lastPlay && view.lastPlay.seat !== mySeat && view.lastPlay.card.id !== lastStagedId.current
+      ? view.lastPlay.card.id
+      : null;
   const scopaName = controller.scopa ? seatName(view, controller.scopa.seat, mySeat) : '';
   const mySideState = view.sides[mySide];
   const iWon = view.winnerSide === mySide;
@@ -150,10 +169,20 @@ export function GameScreen({ controller, onHome, onPlayAgain }: Props) {
   return (
     <div className="game">
       <header className="topbar">
-        <button type="button" className="icon-button" onClick={onHome} aria-label="Back to home (your game is saved)">
+        <button
+          type="button"
+          className="icon-button"
+          onClick={onHome}
+          aria-label={online ? 'Leave game' : 'Back to home (your game is saved)'}
+        >
           ←
         </button>
         <div className="topbar__status">
+          {online && (
+            <span className="room-chip" title="Room code" aria-label={`Room ${online.roomCode}`}>
+              {online.roomCode}
+            </span>
+          )}
           <span>Round {view.round}</span>
           <span className="topbar__deck" title="Cards left in the deck" aria-label={`${view.deckCount} cards left in the deck`}>
             <span className="mini-back" aria-hidden="true" />
@@ -162,13 +191,20 @@ export function GameScreen({ controller, onHome, onPlayAgain }: Props) {
         </div>
         <div className="topbar__actions">
           <button type="button" className="chip-button" onClick={showHint} disabled={!myTurn}>
-            💡 Hint
+            💡<span className="hint-label"> Hint</span>
           </button>
           <button type="button" className="icon-button" onClick={() => setShowRules(true)} aria-label="How to play">
             ?
           </button>
         </div>
       </header>
+
+      {online?.reconnecting && (
+        <p className="banner" role="status">
+          <span className="dots" aria-hidden="true" />
+          Reconnecting…
+        </p>
+      )}
 
       <ScoreTracker view={view} mySeat={mySeat} />
 
@@ -178,7 +214,19 @@ export function GameScreen({ controller, onHome, onPlayAgain }: Props) {
             const side = view.players[seat]?.side ?? seat;
             const showPile = !pileShownForSide.has(side);
             pileShownForSide.add(side);
-            return <OpponentPanel key={seat} view={view} seat={seat} mySeat={mySeat} showPile={showPile} />;
+            const offline = online ? !online.seatConnected[seat] && !online.seatIsBot[seat] : false;
+            return (
+              <OpponentPanel
+                key={seat}
+                view={view}
+                seat={seat}
+                mySeat={mySeat}
+                showPile={showPile}
+                isBot={online?.seatIsBot[seat] ?? false}
+                offline={offline}
+                onReplaceWithBot={offline && online?.isHost ? () => online.replaceWithBot(seat) : undefined}
+              />
+            );
           })}
         </section>
 
@@ -196,6 +244,7 @@ export function GameScreen({ controller, onHome, onPlayAgain }: Props) {
                 size="md"
                 highlighted={highlightedIds.has(card.id)}
                 focused={focusedIds.has(card.id)}
+                initial={card.id === arrivingId ? { y: -120, scale: 0.7, opacity: 0 } : undefined}
                 dimmed={Boolean(selected) && options.length > 0 && !highlightedIds.has(card.id)}
                 onClick={highlightedIds.has(card.id) ? () => onTableCard(card) : undefined}
               />
@@ -221,7 +270,12 @@ export function GameScreen({ controller, onHome, onPlayAgain }: Props) {
         </section>
 
         <section className="action-bar" aria-live="polite">
-          {view.phase === 'playing' && !myTurn && (
+          {isSpectator && view.phase === 'playing' && (
+            <p className="action-bar__text">
+              You're watching · {seatName(view, view.currentPlayer, mySeat)} to play
+            </p>
+          )}
+          {!isSpectator && view.phase === 'playing' && view.currentPlayer !== mySeat && (
             <p className="action-bar__text">
               <span className="dots" aria-hidden="true" />
               {seatName(view, view.currentPlayer, mySeat)}
@@ -288,6 +342,7 @@ export function GameScreen({ controller, onHome, onPlayAgain }: Props) {
           )}
         </section>
 
+        {!isSpectator && (
         <section className={`me ${myTurn ? 'is-active' : ''}`}>
           <CapturePile side={mySideState} label="Your captures" />
           <div className="hand" aria-label="Your hand">
@@ -312,6 +367,7 @@ export function GameScreen({ controller, onHome, onPlayAgain }: Props) {
             <span className="me__label">{view.dealer === mySeat ? 'You · dealer' : 'You'}</span>
           </div>
         </section>
+        )}
       </LayoutGroup>
 
       <ScopaBurst trigger={controller.scopa} who={scopaName} />
@@ -320,7 +376,7 @@ export function GameScreen({ controller, onHome, onPlayAgain }: Props) {
         {showRules && <RulesSheet key="rules" onClose={() => setShowRules(false)} />}
         {showSummary && view.phase === 'roundOver' && (
           <Modal key={`round-${view.round}`} title={`Round ${view.round} complete`}>
-            <RoundSummaryContent view={view} mySeat={mySeat} onNext={controller.nextRound} />
+            <RoundSummaryContent view={view} mySeat={mySeat} onNext={isSpectator ? undefined : controller.nextRound} />
           </Modal>
         )}
         {showSummary && view.phase === 'gameOver' && view.winnerSide !== null && (
@@ -341,11 +397,18 @@ export function GameScreen({ controller, onHome, onPlayAgain }: Props) {
             <RoundBreakdown view={view} mySeat={mySeat} />
             <div className="button-row">
               <button type="button" className="button" onClick={onHome}>
-                Home
+                {online ? 'Leave' : 'Home'}
               </button>
-              <button type="button" className="button button--primary" onClick={onPlayAgain} autoFocus>
-                Play again
-              </button>
+              {online && !online.isHost ? (
+                <p className="waiting waiting--inline">
+                  <span className="dots" aria-hidden="true" />
+                  Waiting for the host
+                </p>
+              ) : (
+                <button type="button" className="button button--primary" onClick={onPlayAgain} autoFocus>
+                  {online ? 'Rematch' : 'Play again'}
+                </button>
+              )}
             </div>
           </Modal>
         )}

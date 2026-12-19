@@ -3,6 +3,7 @@ import { motion } from 'motion/react';
 import { makeCard, type Card as CardModel } from '@scopa/engine';
 import type { LocalSettings } from '../game/useLocalGame.ts';
 import { Card } from './Card.tsx';
+import { Segmented } from './Segmented.tsx';
 
 interface Props {
   settings: LocalSettings;
@@ -11,43 +12,12 @@ interface Props {
   onPlay: () => void;
   onContinue: () => void;
   onRules: () => void;
+  onFriends: () => void;
 }
 
 const HERO_CARDS: CardModel[] = [makeCard('cups', 1), makeCard('coins', 7), makeCard('swords', 10), makeCard('clubs', 3)];
 
-function Segmented<T extends string | number>({
-  label,
-  value,
-  options,
-  onChange,
-}: {
-  label: string;
-  value: T;
-  options: { value: T; label: string; detail?: string }[];
-  onChange: (value: T) => void;
-}) {
-  return (
-    <fieldset className="segmented">
-      <legend>{label}</legend>
-      <div className="segmented__options">
-        {options.map((o) => (
-          <button
-            key={String(o.value)}
-            type="button"
-            className={o.value === value ? 'is-active' : ''}
-            aria-pressed={o.value === value}
-            onClick={() => onChange(o.value)}
-          >
-            <span>{o.label}</span>
-            {o.detail && <small>{o.detail}</small>}
-          </button>
-        ))}
-      </div>
-    </fieldset>
-  );
-}
-
-export function HomeScreen({ settings, canContinue, onSettingsChange, onPlay, onContinue, onRules }: Props) {
+export function HomeScreen({ settings, canContinue, onSettingsChange, onPlay, onContinue, onRules, onFriends }: Props) {
   const [name, setName] = useState(settings.playerName);
   const update = (patch: Partial<LocalSettings>) => onSettingsChange({ ...settings, ...patch });
 
@@ -127,10 +97,22 @@ export function HomeScreen({ settings, canContinue, onSettingsChange, onPlay, on
         >
           {canContinue ? 'New game' : 'Play'}
         </button>
+        <div className="home__divider" role="separator">
+          <span>or</span>
+        </div>
+        <button
+          type="button"
+          className="button button--block button--large button--friends"
+          onClick={() => {
+            onSettingsChange({ ...settings, playerName: name.trim() });
+            onFriends();
+          }}
+        >
+          👥 Play with friends online
+        </button>
         <button type="button" className="button button--block button--ghost" onClick={onRules}>
           How to play
         </button>
-        <p className="home__soon">Play with friends online — coming soon</p>
       </div>
     </main>
   );

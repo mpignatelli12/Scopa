@@ -1,5 +1,5 @@
 import { DurableObject } from 'cloudflare:workers';
-import type { GameEvent, RoomSettings, ServerMessage } from '@scopa/engine';
+import type { GameEvent, RoomInfo, RoomSettings, ServerMessage } from '@scopa/engine';
 import { parseClientMessage } from './messages.ts';
 import { RoomCore, type RoomData } from './roomCore.ts';
 import type { Env } from './env.ts';
@@ -10,14 +10,6 @@ const MAX_CONNECTIONS = 16;
 
 interface Attachment {
   token: string | null;
-}
-
-export interface RoomInfo {
-  code: string;
-  status: RoomData['status'];
-  settings: RoomSettings;
-  openSeats: number;
-  players: { name: string; isBot: boolean }[];
 }
 
 /**

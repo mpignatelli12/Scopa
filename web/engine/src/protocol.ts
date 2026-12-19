@@ -48,6 +48,15 @@ export interface RoomView {
   spectators: number;
 }
 
+/** Public summary returned by `GET /api/rooms/{code}` (for the join screen). */
+export interface RoomInfo {
+  code: string;
+  status: RoomStatus;
+  settings: RoomSettings;
+  openSeats: number;
+  players: { name: string; isBot: boolean }[];
+}
+
 /** A card a computer player is about to play, shown briefly before it lands. */
 export interface StagedPlay {
   seat: number;

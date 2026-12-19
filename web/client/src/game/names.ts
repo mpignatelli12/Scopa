@@ -11,7 +11,11 @@ export function isTeamGame(view: PlayerView): boolean {
 
 export function sideName(view: PlayerView, side: number, mySeat: number): string {
   const mySide = view.players[mySeat]?.side;
-  if (isTeamGame(view)) return side === mySide ? 'Your team' : 'Opponents';
+  if (isTeamGame(view)) {
+    // Spectators have no team of their own.
+    if (mySide === undefined) return `Team ${side + 1}`;
+    return side === mySide ? 'Your team' : 'Opponents';
+  }
   return seatName(view, side, mySeat);
 }
 

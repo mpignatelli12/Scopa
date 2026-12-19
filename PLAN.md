@@ -75,6 +75,18 @@ Friends play together from separate devices (browser, iPhone, Mac) with no paid 
 - First to 11 (configurable). If several sides pass the target in the same round, the highest score wins; an exact tie plays another round.
 - Player counts: 2 (1v1), 3 (free-for-all), 4 (2v2 teams, partners sit opposite).
 
+## Running it locally
+
+From the `web/` folder (Node 20+):
+
+```
+npm install
+npm run dev:server   # multiplayer server on :8787 (local Cloudflare runtime, no account needed)
+npm run dev          # web app on :5173 — open the "Network" URL on your phone (same Wi-Fi)
+npm test             # engine + server unit tests
+npm run smoke -w @scopa/server   # end-to-end check against the running server
+```
+
 ## Phases
 
 ### Phase 1 — Rules engine ✅ done (`cd web && npm test`)
@@ -109,10 +121,13 @@ multiplayer client in Phase 4 can reuse the whole UI.
 - [x] Computer players paced with Durable Object alarms; rooms delete themselves after 12 h idle
 - [x] Unit tests for room logic + end-to-end smoke test over real WebSockets
 
-### Phase 4 — Multiplayer client
-- [ ] Home → Create / Join → Lobby (share link + code) → Game
-- [ ] "Your turn" / waiting states, connection status, opponent-disconnected banner
-- [ ] Shareable invite links (`/r/ABCD`)
+### Phase 4 — Multiplayer client ✅ done
+- [x] Home → Play with friends → Create / Join (live room preview) → Lobby → Game
+- [x] Lobby: big room code, copy / native share sheet, team seating for 2v2, host settings, add/remove computers
+- [x] Shareable invite links (`/r/ABCD`), browser back/forward support
+- [x] Auto-reconnect with backoff, instant reconnect when the app returns to the foreground, keep-alive pings
+- [x] In-game: room code, reconnecting banner, offline opponents, host can let the computer take an offline seat
+- [x] Spectators, host-driven rematch, hand locks while a move is in flight (no double plays)
 
 ### Phase 5 — Polish and ship the web app
 - [ ] Interactive guided tutorial hand for first-time players
