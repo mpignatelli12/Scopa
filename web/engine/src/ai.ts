@@ -1,7 +1,8 @@
-import { SETTEBELLO_ID, type Card } from './cards.ts';
+import { makeCard, SETTEBELLO_ID, type Card } from './cards.ts';
 import { isLastPlay, legalMoves } from './game.ts';
 import type { Rng } from './random.ts';
 import type { GameState, PlayMove } from './types.ts';
+import type { PlayerView } from './view.ts';
 
 export type Difficulty = 'easy' | 'normal';
 
@@ -29,6 +30,40 @@ export function chooseAiMove(state: GameState, seat: number, difficulty: Difficu
     }
   }
   return best;
+}
+
+/**
+ * Suggests the best move for the viewer using only information they can see.
+ * Powers the "Hint" button and works with redacted multiplayer views.
+ */
+export function suggestMove(view: PlayerView): PlayMove | null {
+  if (view.viewerSeat === null) return null;
+  // Hidden cards are replaced by placeholders: the heuristic only uses their counts.
+  const placeholders = (count: number) => Array.from({ length: count }, () => makeCard('clubs', 10));
+  const state: GameState = {
+    version: 1,
+    seed: 0,
+    config: view.config,
+    players: view.players.map((p) => ({
+      id: p.id,
+      name: p.name,
+      seat: p.seat,
+      side: p.side,
+      hand: p.hand ?? placeholders(p.handCount),
+    })),
+    sides: view.sides,
+    deck: placeholders(view.deckCount),
+    table: view.table,
+    dealer: view.dealer,
+    currentPlayer: view.currentPlayer,
+    lastCapturerSide: view.lastCapturerSide,
+    round: view.round,
+    phase: view.phase,
+    lastPlay: view.lastPlay,
+    history: view.history,
+    winnerSide: view.winnerSide,
+  };
+  return chooseAiMove(state, view.viewerSeat, 'normal', () => 0);
 }
 
 /** Heuristic value of a move from the mover's perspective (higher is better). */

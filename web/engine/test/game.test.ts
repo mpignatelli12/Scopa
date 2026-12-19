@@ -5,6 +5,7 @@ import {
   createRng,
   legalMoves,
   newGame,
+  suggestMove,
   viewFor,
   type GameState,
   type MoveResult,
@@ -240,6 +241,12 @@ describe('computer player', () => {
   it('goes for a scopa', () => {
     const state = customGame({ table: 'swords-2 coins-3', hands: ['cups-5 clubs-2', 'swords-8'], deck: 'coins-9' });
     expect(chooseAiMove(state, 0, 'normal', createRng(1))).toMatchObject({ cardId: 'cups-5' });
+  });
+
+  it('suggests the same move from a redacted view as from the full state', () => {
+    const state = customGame({ table: 'coins-7 cups-2 swords-5', hands: ['cups-7 clubs-2', 'swords-8'], deck: 'coins-9' });
+    expect(suggestMove(viewFor(state, 0))).toMatchObject({ cardId: 'cups-7', captureIds: ['coins-7'] });
+    expect(suggestMove(viewFor(state, null))).toBeNull();
   });
 
   it('only returns legal moves on easy', () => {

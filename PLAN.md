@@ -87,13 +87,17 @@ Friends play together from separate devices (browser, iPhone, Mac) with no paid 
 - [x] Computer opponent (easy / normal)
 - [x] Unit tests for every rule
 
-### Phase 2 — Single-player web app
-- [ ] Vite + React scaffold in `web/client`, sharing the engine
-- [ ] Card components + original suit artwork (SVG)
-- [ ] Table, hands, capture-option highlighting, animations
-- [ ] Round summary and game-over screens, live category tracker
-- [ ] Play vs. computer, difficulty picker
-- [ ] Tutorial + rules sheet
+### Phase 2 — Single-player web app ✅ done (`cd web && npm run dev`)
+- [x] Vite + React scaffold in `web/client`, sharing the engine
+- [x] Card components + original suit artwork (SVG)
+- [x] Table, hands, capture-option highlighting, animations (cards fly between hand, table and piles)
+- [x] Round summary and game-over screens, live category tracker
+- [x] Play vs. computer (1v1, 3 players, 2v2), difficulty picker, autosave/continue
+- [x] Rules sheet, contextual tips, hint button, keyboard shortcuts (1–3, Enter, Esc)
+- [ ] Interactive guided tutorial hand (moved to Phase 5)
+
+The board talks to a `GameController` interface (`web/client/src/game/controller.ts`), so the
+multiplayer client in Phase 4 can reuse the whole UI.
 
 ### Phase 3 — Multiplayer server
 - [ ] Cloudflare Worker + Durable Object room (Wrangler, local dev with `wrangler dev`)
@@ -108,6 +112,7 @@ Friends play together from separate devices (browser, iPhone, Mac) with no paid 
 - [ ] Shareable invite links (`/r/ABCD`)
 
 ### Phase 5 — Polish and ship the web app
+- [ ] Interactive guided tutorial hand for first-time players
 - [ ] Sound, haptics (where supported), settings
 - [ ] PWA manifest, icons, offline single-player
 - [ ] Deploy client to Cloudflare Pages, server to Workers

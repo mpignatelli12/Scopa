@@ -2,9 +2,12 @@
   "name": "scopa-web",
   "private": true,
   "workspaces": [
-    "engine"
+    "engine",
+    "client"
   ],
   "scripts": {
+    "dev": "npm run dev -w @scopa/client",
+    "build": "npm run build -w @scopa/client",
     "test": "npm test --workspaces --if-present",
     "typecheck": "npm run typecheck --workspaces --if-present"
   }
