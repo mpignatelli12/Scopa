@@ -1,0 +1,23 @@
+{
+  "name": "@scopa/server",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Scopa multiplayer server: a Cloudflare Worker with one Durable Object per room.",
+  "scripts": {
+    "dev": "node -e \"require('fs').mkdirSync('../client/dist',{recursive:true})\" && wrangler dev --ip 0.0.0.0",
+    "deploy": "wrangler deploy",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "smoke": "node scripts/smoke.mjs"
+  },
+  "dependencies": {
+    "@scopa/engine": "*"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^4.20251201.0",
+    "typescript": "^5.9.0",
+    "vitest": "^3.2.0",
+    "wrangler": "^4.50.0"
+  }
+}
