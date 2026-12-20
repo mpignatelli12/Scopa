@@ -138,9 +138,10 @@ multiplayer client in Phase 4 can reuse the whole UI.
 - [ ] Deploy: `npx wrangler login` once, then `npm run deploy` from `web/` → `https://scopa.<you>.workers.dev`
 - [ ] Playtest with friends, fix rough edges
 
-### Phase 6 — SwiftUI app (iPhone + Mac)
-- [ ] Replace the old GameKit/SpriteKit code with a fresh SwiftUI multiplatform target
-- [ ] Port the engine to Swift for offline play; verify it against JSON test fixtures exported from the TS engine so both behave identically
-- [ ] Multiplayer via `URLSessionWebSocketTask` against the same server and protocol
-- [ ] Native touches: haptics, SwiftUI animations, Mac window layout
-- [ ] Optional later: TestFlight / App Store (requires Apple Developer Program)
+### Phase 6 — SwiftUI app (iPhone + Mac) ✅ built (try it on your iPhone: pick your team under Signing & Capabilities)
+- [x] Replaced the old GameKit/SpriteKit code (kept on the `legacy-gamekit` branch) with one SwiftUI app for iPhone, iPad and Mac
+- [x] Engine ported to Swift (`Scopa/Engine/`); `npm run fixtures` (in `web/`) exports games from the TS engine and `ScopaTests` replays them move for move
+- [x] Every web screen: home, vs computer (autosaved), guided tutorial, rules, settings, round summary
+- [x] Online rooms via `URLSessionWebSocketTask` against the same server — app, Mac and web players share rooms
+- [x] Native touches: haptics, synthesized sounds, card animations, Liquid Glass buttons, Mac keyboard shortcuts
+- [ ] Optional later: TestFlight / App Store (requires Apple Developer Program, $99/yr)
