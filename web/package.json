@@ -12,6 +12,7 @@
     "build": "npm run build -w @scopa/client",
     "test": "npm test --workspaces --if-present",
     "typecheck": "npm run typecheck --workspaces --if-present",
-    "deploy": "npm run build -w @scopa/client && npm run deploy -w @scopa/server"
+    "deploy": "npm run build -w @scopa/client && npm run deploy -w @scopa/server",
+    "fixtures": "node engine/scripts/export-fixtures.ts"
   }
 }
